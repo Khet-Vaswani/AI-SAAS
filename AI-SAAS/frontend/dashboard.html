@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — AI Content Studio</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #0a0a1a; color: white; min-height: 100vh; }
+
+        /* Header */
+        .header {
+            background: #16213e;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e94560;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-left h1 { color: #e94560; font-size: 20px; }
+        .header-right { display: flex; align-items: center; gap: 15px; }
+        .credits-badge {
+            background: #0f3460;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            border: 1px solid #e94560;
+            color: #e94560;
+        }
+        .user-name { font-size: 13px; color: #888; }
+        .logout-btn {
+            padding: 6px 15px;
+            background: transparent;
+            border: 1px solid #e94560;
+            color: #e94560;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        .logout-btn:hover { background: #e94560; color: white; }
+
+        /* Layout */
+        .layout { display: flex; min-height: calc(100vh - 60px); }
+
+        /* Sidebar */
+        .sidebar {
+            width: 220px;
+            background: #16213e;
+            border-right: 1px solid #0f3460;
+            padding: 20px 0;
+            flex-shrink: 0;
+        }
+        .sidebar-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #888;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sidebar-item:hover { color: white; background: #0f3460; }
+        .sidebar-item.active { color: #e94560; background: #0a0a2e; border-left: 3px solid #e94560; }
+
+        /* Main Content */
+        .main { flex: 1; padding: 25px; overflow-y: auto; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #0f3460;
+            transition: all 0.3s;
+        }
+        .stat-card:hover { border-color: #e94560; transform: translateY(-2px); }
+        .stat-icon { font-size: 28px; margin-bottom: 8px; }
+        .stat-number { font-size: 28px; font-weight: bold; color: #e94560; }
+        .stat-label { font-size: 11px; color: #888; margin-top: 4px; }
+
+        /* Cards */
+        .card {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid #0f3460;
+        }
+        .card h3 { color: #e94560; margin-bottom: 20px; font-size: 16px; }
+
+        /* Content Types */
+        .content-types {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .content-type {
+            padding: 15px 10px;
+            background: #0f3460;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .content-type:hover { border-color: #e94560; }
+        .content-type.selected { border-color: #e94560; background: #1a1a3e; }
+        .content-type-icon { font-size: 24px; margin-bottom: 5px; }
+        .content-type-name { font-size: 11px; color: #888; }
+
+        /* Form */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; color: #888; font-size: 12px; margin-bottom: 5px; }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            background: #0f3460;
+            border: 1px solid #1a4a8a;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.3s;
+            resize: vertical;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: #e94560; }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 25px;
+            background: #e94560;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn:hover { background: #c73652; }
+        .btn:disabled { background: #555; cursor: not-allowed; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #e94560;
+            color: #e94560;
+        }
+        .btn-outline:hover { background: #e94560; color: white; }
+
+        /* Result Box */
+        .result-box {
+            background: #0f3460;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+            position: relative;
+        }
+        .result-box h4 { color: #e94560; margin-bottom: 10px; font-size: 14px; }
+        .result-text {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #ccc;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 5px 12px;
+            background: #e94560;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* History */
+        .history-item {
+            background: #0f3460;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 3px solid #e94560;
+        }
+        .history-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .history-type {
+            background: #e94560;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+        .history-date { font-size: 11px; color: #888; }
+        .history-prompt { font-size: 13px; color: #888; margin-bottom: 5px; }
+        .history-result {
+            font-size: 13px;
+            color: #ccc;
+            max-height: 80px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Plans */
+        .plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .plan-card {
+            background: #0f3460;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .plan-card:hover { border-color: #e94560; }
+        .plan-card.popular { border-color: #e94560; }
+        .plan-name { font-size: 18px; font-weight: bold; color: #e94560; margin-bottom: 5px; }
+        .plan-price { font-size: 32px; font-weight: bold; margin: 15px 0; }
+        .plan-price span { font-size: 14px; color: #888; }
+        .plan-credits { color: #51cf66; font-size: 14px; margin-bottom: 15px; }
+        .plan-features { text-align: left; margin-bottom: 20px; }
+        .plan-feature { font-size: 13px; color: #888; padding: 5px 0; }
+        .popular-badge {
+            background: #e94560;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        /* Loading */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #ffffff40;
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1a472a;
+            color: #51cf66;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+            z-index: 1000;
+            border: 1px solid #51cf66;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .content-types { grid-template-columns: repeat(3, 1fr); }
+            .plans-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <h1>🤖 AI Content Studio</h1>
+        </div>
+        <div class="header-right">
+            <div class="credits-badge">⚡ <span id="creditsCount">0</span> Credits</div>
+            <div class="user-name" id="userName">Loading...</div>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="layout">
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-item active" onclick="switchTab('generate', this)">
+                ✨ Generate
+            </div>
+            <div class="sidebar-item" onclick="switchTab('history', this)">
+                🕐 History
+            </div>
+            <div class="sidebar-item" onclick="switchTab('plans', this)">
+                💎 Plans
+            </div>
+            <div class="sidebar-item" onclick="switchTab('stats', this)">
+                📊 Stats
+            </div>
+        </div>
+
+        <!-- Main -->
+        <div class="main">
+
+            <!-- Generate Tab -->
+            <div class="tab-content active" id="tab-generate">
+
+                <!-- Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">⚡</div>
+                        <div class="stat-number" id="statsCredits">0</div>
+                        <div class="stat-label">Credits Left</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📝</div>
+                        <div class="stat-number" id="statsTotalGen">0</div>
+                        <div class="stat-label">Total Generated</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">💎</div>
+                        <div class="stat-number" id="statsPlan">Free</div>
+                        <div class="stat-label">Current Plan</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🔥</div>
+                        <div class="stat-number" id="statsTodayGen">0</div>
+                        <div class="stat-label">Generated Today</div>
+                    </div>
+                </div>
+
+                <!-- Generator -->
+                <div class="card">
+                    <h3>✨ Generate Content</h3>
+
+                    <!-- Content Types -->
+                    <div class="content-types">
+                        <div class="content-type selected" onclick="selectType('blog', this)">
+                            <div class="content-type-icon">📝</div>
+                            <div class="content-type-name">Blog Post</div>
+                        </div>
+                        <div class="content-type" onclick="selectType('email', this)">
+                            <div class="content-type-icon">📧</div>
+                            <div class="content-type-name">Email</div>
+                        </div>
+                        <div class="content-type" onclick="selectType('caption', this)">
+                            <div class="content-type-icon">📱</div>
+                            <div class="content-type-name">Caption</div>
+                        </div>
+                        <div class="content-type" onclick="selectType('ad', this)">
+                            <div class="content-type-icon">📢</div>
+                            <div class="content-type-name">Ad Copy</div>
+                        </div>
+                        <div class="content-type" onclick="selectType('product', this)">
+                            <div class="content-type-icon">🛍️</div>
+                            <div class="content-type-name">Product Desc</div>
+                        </div>
+                    </div>
+
+                    <!-- Input -->
+                    <div class="form-group">
+                        <label id="topicLabel">Blog Topic</label>
+                        <textarea id="topicInput" rows="3"
+                            placeholder="Enter your topic or description..."></textarea>
+                    </div>
+
+                    <button class="btn" onclick="generateContent()" id="generateBtn">
+                        ✨ Generate Content
+                    </button>
+
+                    <!-- Result -->
+                    <div class="result-box" id="resultBox">
+                        <h4>✅ Generated Content</h4>
+                        <button class="copy-btn" onclick="copyResult()">📋 Copy</button>
+                        <div class="result-text" id="resultText"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div class="tab-content" id="tab-history">
+                <div class="card">
+                    <h3>🕐 Generation History</h3>
+                    <div id="historyList">
+                        <p style="color:#888; font-size:13px;">Loading history...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plans Tab -->
+            <div class="tab-content" id="tab-plans">
+                <div class="card">
+                    <h3>💎 Upgrade Your Plan</h3>
+                    <div class="plans-grid">
+                        <div class="plan-card">
+                            <div class="plan-name">Free</div>
+                            <div class="plan-price">$0 <span>/mo</span></div>
+                            <div class="plan-credits">10 Credits</div>
+                            <div class="plan-features">
+                                <div class="plan-feature">✅ 10 generations</div>
+                                <div class="plan-feature">✅ All content types</div>
+                                <div class="plan-feature">❌ Priority support</div>
+                                <div class="plan-feature">❌ API access</div>
+                            </div>
+                            <button class="btn btn-outline" style="width:100%">Current Plan</button>
+                        </div>
+                        <div class="plan-card popular">
+                            <div class="popular-badge">⭐ Most Popular</div>
+                            <div class="plan-name">Basic</div>
+                            <div class="plan-price">$9 <span>/mo</span></div>
+                            <div class="plan-credits">100 Credits</div>
+                            <div class="plan-features">
+                                <div class="plan-feature">✅ 100 generations</div>
+                                <div class="plan-feature">✅ All content types</div>
+                                <div class="plan-feature">✅ Priority support</div>
+                                <div class="plan-feature">❌ API access</div>
+                            </div>
+                            <button class="btn" style="width:100%" onclick="showToastMsg('Coming soon!')">
+                                Upgrade Now
+                            </button>
+                        </div>
+                        <div class="plan-card">
+                            <div class="plan-name">Pro</div>
+                            <div class="plan-price">$29 <span>/mo</span></div>
+                            <div class="plan-credits">500 Credits</div>
+                            <div class="plan-features">
+                                <div class="plan-feature">✅ 500 generations</div>
+                                <div class="plan-feature">✅ All content types</div>
+                                <div class="plan-feature">✅ Priority support</div>
+                                <div class="plan-feature">✅ API access</div>
+                            </div>
+                            <button class="btn" style="width:100%" onclick="showToastMsg('Coming soon!')">
+                                Upgrade Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Tab -->
+            <div class="tab-content" id="tab-stats">
+                <div class="card">
+                    <h3>📊 Your Statistics</h3>
+                    <div id="statsDetails">Loading...</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API = '';
+        let token = localStorage.getItem('token');
+        let user = JSON.parse(localStorage.getItem('user') || '{}');
+        let selectedType = 'blog';
+
+        // Auth check
+        if (!token) window.location.href = '/';
+
+        // Init
+        loadUser();
+
+        async function loadUser() {
+            try {
+                const res = await fetch(`${API}/api/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (!data.success) {
+                    logout();
+                    return;
+                }
+
+                user = data.user;
+                localStorage.setItem('user', JSON.stringify(user));
+
+                document.getElementById('userName').textContent = `👤 ${user.name}`;
+                document.getElementById('creditsCount').textContent = user.credits;
+                document.getElementById('statsCredits').textContent = user.credits;
+                document.getElementById('statsPlan').textContent = user.plan;
+
+                loadHistory();
+
+            } catch (err) {
+                logout();
+            }
+        }
+
+        // Tab Switching
+        function switchTab(tab, el) {
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            el.classList.add('active');
+
+            if (tab === 'history') loadHistory();
+            if (tab === 'stats') loadStats();
+        }
+
+        // Select Content Type
+        function selectType(type, el) {
+            document.querySelectorAll('.content-type').forEach(t => t.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedType = type;
+
+            const labels = {
+                blog: 'Blog Topic',
+                email: 'Email Topic',
+                caption: 'Caption Topic',
+                ad: 'Product/Service Name',
+                product: 'Product Name & Details'
+            };
+            const placeholders = {
+                blog: 'e.g. Benefits of AI in Healthcare',
+                email: 'e.g. Follow up after product demo',
+                caption: 'e.g. New coffee shop opening',
+                ad: 'e.g. Premium wireless headphones',
+                product: 'e.g. Ergonomic office chair with lumbar support'
+            };
+
+            document.getElementById('topicLabel').textContent = labels[type];
+            document.getElementById('topicInput').placeholder = placeholders[type];
+        }
+
+        // Generate Content
+        async function generateContent() {
+            const topic = document.getElementById('topicInput').value.trim();
+            const btn = document.getElementById('generateBtn');
+
+            if (!topic) {
+                showToastMsg('❌ Please enter a topic!', 'error');
+                return;
+            }
+
+            if (user.credits <= 0) {
+                showToastMsg('❌ No credits left! Please upgrade.', 'error');
+                return;
+            }
+
+            btn.innerHTML = '<span class="spinner"></span>Generating...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`${API}/api/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ type: selectedType, topic })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    document.getElementById('resultText').textContent = data.result;
+                    document.getElementById('resultBox').style.display = 'block';
+
+                    // Update credits
+                    user.credits = data.credits_remaining;
+                    document.getElementById('creditsCount').textContent = data.credits_remaining;
+                    document.getElementById('statsCredits').textContent = data.credits_remaining;
+
+                    showToastMsg('✅ Content generated!');
+                    loadHistory();
+                } else {
+                    showToastMsg(`❌ ${data.error}`, 'error');
+                }
+
+            } catch (err) {
+                showToastMsg('❌ Generation failed. Try again.', 'error');
+            }
+
+            btn.innerHTML = '✨ Generate Content';
+            btn.disabled = false;
+        }
+
+        // Copy Result
+        function copyResult() {
+            const text = document.getElementById('resultText').textContent;
+            navigator.clipboard.writeText(text);
+            showToastMsg('✅ Copied to clipboard!');
+        }
+
+        // Load History
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API}/api/history`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                const list = document.getElementById('historyList');
+                document.getElementById('statsTotalGen').textContent = data.history.length;
+
+                if (data.history.length === 0) {
+                    list.innerHTML = '<p style="color:#888; font-size:13px;">No generations yet</p>';
+                    return;
+                }
+
+                list.innerHTML = data.history.map(h => `
+                    <div class="history-item">
+                        <div class="history-header">
+                            <span class="history-type">${h.type}</span>
+                            <span class="history-date">${new Date(h.created_at).toLocaleString()}</span>
+                        </div>
+                        <div class="history-prompt">📝 ${h.prompt}</div>
+                        <div class="history-result">${h.result.substring(0, 150)}...</div>
+                    </div>
+                `).join('');
+
+                // Today count
+                const today = new Date().toDateString();
+                const todayCount = data.history.filter(h =>
+                    new Date(h.created_at).toDateString() === today
+                ).length;
+                document.getElementById('statsTodayGen').textContent = todayCount;
+
+            } catch (err) {
+                console.error('History load error:', err);
+            }
+        }
+
+        // Load Stats
+        async function loadStats() {
+            const res = await fetch(`${API}/api/history`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+
+            const typeCounts = {};
+            data.history.forEach(h => {
+                typeCounts[h.type] = (typeCounts[h.type] || 0) + 1;
+            });
+
+            document.getElementById('statsDetails').innerHTML = `
+                <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:15px;">
+                    ${Object.entries(typeCounts).map(([type, count]) => `
+                        <div style="background:#0f3460; border-radius:10px; padding:20px; text-align:center;">
+                            <div style="font-size:28px; font-weight:bold; color:#e94560;">${count}</div>
+                            <div style="font-size:12px; color:#888; margin-top:5px;">${type} generated</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Toast
+        function showToastMsg(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = type === 'success' ? '#1a472a' : '#4a1942';
+            toast.style.color = type === 'success' ? '#51cf66' : '#ff6b6b';
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+
+        // Logout
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>
